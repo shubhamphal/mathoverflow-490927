@@ -1,0 +1,527 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Bdm}{\Box_{\mathrm{dM}}}
+\newcommand{\Pdm}{\widehat{\Box}_{\mathrm{dM}}}
+\newcommand{\Set}{\mathbf{Set}}
+\newcommand{\rev}{\mathrm{rev}}
+\newcommand{\Hom}{\mathrm{Hom}}
+\newcommand{\ihom}{\underline{\mathrm{hom}}}
+\newcommand{\coeq}{\mathrm{coeq}}
+\newcommand{\eq}{\mathrm{eq}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\inl}{\mathrm{inl}}
+\newcommand{\inr}{\mathrm{inr}}
+\newcommand{\bzz}{\mathbf{00}}
+\newcommand{\bzo}{\mathbf{01}}
+\newcommand{\boz}{\mathbf{10}}
+\newcommand{\boo}{\mathbf{11}}
+\newcommand{\lcode}[1]{\texttt{#1}}
+\newcommand{\leandecl}[2]{\lcode{#1} (line~#2)}
+
+\title[Exponentials of Compact De Morgan Cubical Sets]{Exponentials and Equalizers of Compact De Morgan Cubical Sets Are Not Compact:\\A Disproof of MathOverflow Question 490927}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 18F20, 18C35; Secondary 06D30, 05E45}
+\keywords{De Morgan cubical sets, compact presheaves, finitely presentable objects, presheaf exponential, coherent topos, De Morgan algebras, Ky Fan's lemma, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+Let $\Bdm$ denote the De Morgan cube category---the opposite of the category of finitely generated free bounded De Morgan algebras, underlying the Cohen--Coquand--Huber--M\"ortberg model of cubical type theory---and let $\Pdm = [\Bdm^{\mathrm{op}}, \Set]$ be the presheaf topos of De Morgan cubical sets.
+Disproving a conjecture posed by Trebor Huang in MathOverflow question~490927, we exhibit two compact (finitely presentable) De Morgan cubical sets $X$ and $Y$ whose presheaf exponential $Y^X$ is not compact, as well as two parallel morphisms $f, g : \langle 2 \rangle \to \langle 2 \rangle$ in $\Bdm$ whose representable equalizer $\eq(yf, yg)$ is not compact (showing in particular that $\Pdm$ is not a coherent topos).
+Using finite Cornish--Fowler duality, $f$ and $g$ cut out a $5$-element involution-invariant pentagon $P_5 \subset (\{0, 1\}^2)^2$; $X$ is the cubical circle $\coeq(d_0, d_1 : y\langle 0 \rangle \rightrightarrows y\langle 1 \rangle)$ and $Y$ glues the two boundary copies of $y\langle 2 \rangle \times y\langle 1 \rangle$ into $y\langle 4 \rangle$ along $(\id, f)$ and $(\id, g)$.
+Factoring an explicit family of $n$-dimensional loops through any $k$-cell with $k < n$ forces a De Morgan cube map $\langle k + 1 \rangle \to \langle k \rangle$ preserving the mixed subposets of vertices containing both $(0, 0)$ and $(1, 1)$, which we rule out for every $k \ge 2$ via an antipodal partial-sum labeling and a self-contained combinatorial Kuhn-triangulation and Ky Fan alternating-simplex parity theorem.
+All theorems are formally verified in Lean~4 against Mathlib without custom axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+In a presheaf topos $\widehat{\mathcal{C}} = [\mathcal{C}^{\mathrm{op}}, \Set]$ over a small category $\mathcal{C}$, an object $X$ is \emph{compact} (or \emph{finitely presentable}) if $\Hom_{\widehat{\mathcal{C}}}(X, -)$ preserves filtered colimits, or equivalently if $X$ is a finite colimit of representable presheaves $y(c) = \Hom_{\mathcal{C}}(-, c)$.
+For familiar shape categories such as the simplex category $\Delta$ (where compact presheaves are finite simplicial sets), the Cartesian and Dedekind cube categories, or the Boolean cube category, compact presheaves are closed under finite limits, and when the representable products and equalizers remain compact, one can analyze when the presheaf exponential $Y^X = \ihom(X, Y)$ of two compact presheaves is compact.
+
+A central shape category in homotopy type theory and constructive mathematics is the \emph{De Morgan cube category} $\Bdm$, defined as the opposite of the category of finitely generated free bounded De Morgan algebras; its presheaf topos $\Pdm = [\Bdm^{\mathrm{op}}, \Set]$ furnishes the underlying category of cubical sets in the Cohen--Coquand--Huber--M\"ortberg (CCHM) model of cubical type theory~\cite{CCHM2018} (see also~\cite{Spitters2016,Sattler2018,Campion2023,CavalloSattler2025}).
+In MathOverflow question~490927~\cite{MO490927}, T.~Huang asked for conditions on a shape category $\mathcal{C}$ ensuring that $Y^X$ is compact whenever $X, Y \in \widehat{\mathcal{C}}$ are compact, and specifically conjectured an affirmative answer for $\mathcal{C} = \Bdm$, outlining a three-step reduction from $Y^X$ to $Y^{y\langle m \rangle}$ whose third step asserted that subobjects---and in particular equalizers---of compact De Morgan cubical sets are compact.
+
+In this paper we disprove both the compact-exponential conjecture and the equalizer assertion for $\Pdm$ by explicit, low-dimensional counterexamples.
+
+\subsection*{Finite dual presentation of \texorpdfstring{$\Bdm$}{Box\_dM}}
+Recall that a bounded De Morgan algebra $(A, \wedge, \vee, \bot, \top, \neg)$ is a bounded distributive lattice equipped with an order-reversing involution $\neg : A \to A$ satisfying $\neg\neg x = x$ and $\neg(x \vee y) = \neg x \wedge \neg y$.
+By finite Cornish--Fowler duality~\cite{CornishFowler1977} (presented explicitly for free De Morgan algebras by Bova and Cabrer~\cite[Theorem~5 and Proposition~6]{BovaCabrer2014}), let $\mathbf{4} := \{0, 1\} \times \{0, 1\}$ with the coordinatewise product order ($0 < 1$) and the order-reversing involution $(p, q) \mapsto (\neg q, \neg p)$, where $\neg 0 = 1$ and $\neg 1 = 0$.
+Write $\bzz = (0, 0)$, $\bzo = (0, 1)$, $\boz = (1, 0)$, and $\boo = (1, 1)$, so $\bzz < \bzo, \boz < \boo$ with $\bzo$ and $\boz$ incomparable; the involution swaps $\bzz \leftrightarrow \boo$ and fixes $\bzo$ and $\boz$.
+For each dimension $n \in \N$, the poset of join-irreducible prime filters of the free bounded De Morgan algebra $\mathrm{DM}(n)$ on $n$ generators is
+\[
+  V_n := \mathbf{4}^n = \bigl(\{0, 1\} \times \{0, 1\}\bigr)^n
+\]
+(\leandecl{Vertices}{48}) with coordinatewise product order and coordinatewise involution (\leandecl{reverse}{51})
+\[
+  \rev_n(x)_i := \bigl(\neg x_{i,2},\, \neg x_{i,1}\bigr) \qquad (0 \le i < n).
+\]
+Indeed, monotone maps $\varphi : V_m \to \mathbf{4}$ satisfying $\varphi \circ \rev_m = \rev_1 \circ \varphi$ are determined by their first coordinate $\varphi_1 : V_m \to \{0, 1\}$ (via $\varphi_2(x) = \neg \varphi_1(\rev_m(x))$), which ranges freely over all monotone Boolean functions on $(\{0, 1\}^2)^m$---precisely the elements of $\mathrm{DM}(m)$ in monotone disjunctive normal form on the $2m$ literals $g_0, \neg g_0, \dots, g_{m-1}, \neg g_{m-1}$.
+Accordingly, $\Bdm$ (\leandecl{Cube}{43}) has objects $\langle n \rangle$ ($n \in \N$) and morphisms $\varphi : \langle a \rangle \to \langle b \rangle$ (\leandecl{CubeMap}{55}) given by monotone maps $\varphi : V_a \to V_b$ satisfying $\varphi \circ \rev_a = \rev_b \circ \varphi$, with covariant composition $(\psi \circ \varphi)(x) = \psi(\varphi(x))$, matching $\Hom_{\Bdm}(\langle a \rangle, \langle b \rangle) \cong \mathrm{DM}(a)^b \cong \Hom_{\mathbf{DM}}(\mathrm{DM}(b), \mathrm{DM}(a))$.
+Let $\Pdm := [\Bdm^{\mathrm{op}}, \Set]$ (\leandecl{CubicalSet}{72}) be the category of De Morgan cubical sets, write $y : \Bdm \hookrightarrow \Pdm$ for the Yoneda embedding, and write $Y^X = \ihom(X, Y)$ for the Cartesian closed exponential, characterized by $Y^X\langle n \rangle \cong \Hom_{\Pdm}(X \times y\langle n \rangle, Y)$.
+
+\begin{theorem}[Disproof of MO 490927; \leandecl{mathoverflow\_\allowbreak{}490927}{3201}]\label{thm:main}
+It is not the case that for all finitely presentable De Morgan cubical sets $X, Y \in \Pdm$, the presheaf exponential $Y^X$ is finitely presentable.
+Explicitly, let $d_0, d_1 : \langle 0 \rangle \to \langle 1 \rangle$ be the two endpoint inclusions $\bzo$ and $\boz$, let $f, g : \langle 2 \rangle \to \langle 2 \rangle$ be the morphisms of~\eqref{eq:fg-def}, and set
+\[
+  X := \coeq\!\bigl(yd_0, yd_1 : y\langle 0 \rangle \rightrightarrows y\langle 1 \rangle\bigr), \qquad
+  Y := \coeq\!\bigl(\lambda, \rho : y\langle 2 \rangle \sqcup y\langle 2 \rangle \rightrightarrows y\langle 4 \rangle \sqcup y\langle 3 \rangle\bigr),
+\]
+where $\lambda = \inl \circ \bigl(y(\id_{\langle 2 \rangle}, f) \nabla y(\id_{\langle 2 \rangle}, g)\bigr)$ and $\rho = \inr \circ \bigl(y(\id_{\langle 2 \rangle}, d_0) \nabla y(\id_{\langle 2 \rangle}, d_1)\bigr)$.
+Then $X$ and $Y$ are finitely presentable in $\Pdm$, whereas $Y^X$ is not finitely presentable.
+\end{theorem}
+
+\begin{theorem}[Non-compact equalizers; \leandecl{exists\_\allowbreak{}not\_\allowbreak{}isFinitelyPresentable\_\allowbreak{}equalizer}{3211}]\label{thm:eq}
+There exist parallel morphisms $f, g : \langle 2 \rangle \to \langle 2 \rangle$ in $\Bdm$---explicitly, those of~\eqref{eq:fg-def}---whose representable equalizer $\eq(yf, yg : y\langle 2 \rangle \rightrightarrows y\langle 2 \rangle)$ in $\Pdm$ is not finitely presentable \textup{(}\leandecl{not\_\allowbreak{}isFinitelyPresentable\_\allowbreak{}equalizer}{2740}\textup{)}.
+In particular, $\Pdm$ is not a coherent topos.
+\end{theorem}
+
+\subsection*{Relation to equational unification and combinatorial topology}
+Algebraically, the failure of $\eq(yf, yg)$ to be a finite colimit of representables in $\Pdm$ reflects the fact that De Morgan algebras have \emph{nullary} (type-zero) equational unification, established by Bova and Cabrer~\cite{BovaCabrer2014} via Ghilardi's algebraic approach to unification~\cite{Ghilardi1997} (see also Balbiani and Gencer~\cite{BalbianiGencer2002} and Johnstone~\cite[A1.1, D3.3]{Johnstone2002} for the general criterion characterizing coherent presheaf toposes via finite multi-equalizers).
+Our contributions connect this algebraic phenomenon to the presheaf-topos setting of~\cite{MO490927} in three ways:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=*,nosep]
+  \item We realize the minimal $5$-element dual De Morgan pentagon $P_5 = \{\bot, a, b, m, \top\} \subset V_2$ (with $\bot < a < b = \rev_2(a) < \top$ and an incomparable fixed point $m = \rev_2(m)$, cf.~\cite{BovaCabrer2014}) directly as an explicit two-equation equalizer $\{v \in V_2 : f(v) = g(v)\}$, yielding Theorem~\ref{thm:eq} via an explicit sequence of \emph{first-extremal} morphisms $h_n : \langle n \rangle \to \langle 2 \rangle$.
+  \item We embed the non-compact equalizer $\eq(yf, yg)$ cleanly into the genuine presheaf exponential $Y^X$ of two compact De Morgan cubical sets by gluing the boundary of the cylinder $y\langle 2 \rangle \times y\langle 1 \rangle \cong y\langle 3 \rangle$ into $y\langle 2 \rangle \times y\langle 2 \rangle \cong y\langle 4 \rangle$ along the graphs $(\id, f)$ and $(\id, g)$ and classifying quotient cells of $Y$ by an explicit normal form to control arbitrary $1$-cube loops in $Y^X$, proving Theorem~\ref{thm:main}.
+  \item To prove directly and without any topological or projective-algebra machinery that $h_n$ cannot factor through any $\langle k \rangle$ with $k < n$, we reduce factorization to the existence of a cube morphism $\varphi : \langle k + 1 \rangle \to \langle k \rangle$ preserving the \emph{mixed} subposets $M_d = \{x \in V_d : \bzz \in x \text{ and } \boo \in x\}$ ($k \ge 2$).
+  Geometrically, the order complex of $M_d$ is $\Z/2$-homotopy equivalent to the antipodal sphere $S^{d-2}$, giving a Borsuk--Ulam obstruction $S^{k-1} \not\to_{\Z/2} S^{k-2}$.
+  We prove this non-existence theorem (Theorem~\ref{thm:no-mixed}) purely combinatorially by constructing an antipodal scaled partial-sum labeling $L_k : M_k \to \{\pm 1, \dots, \pm(k - 1)\}$ without comparable opposite labels and proving a self-contained cubical version of Ky Fan's alternating-simplex parity lemma~\cite{Fan1952} (generalizing Tucker's lemma~\cite{Tucker1946}) on Kuhn's orthant triangulation~\cite{Kuhn1960} of $\partial[-1, 1]^{k+1}$.
+\end{enumerate}
+
+Section~\ref{sec:kyfan} proves the combinatorial cubical Ky Fan parity theorem.
+Section~\ref{sec:mixed} constructs the partial-sum labeling $L_k$, the pentagon equalizer $P_5$, and the non-factorable family $h_n$.
+Section~\ref{sec:presheaves} establishes the dimension-bound criterion for compact objects of $\Pdm$ and deduces Theorems~\ref{thm:eq} and~\ref{thm:main}.
+Section~\ref{sec:remarks} compares neighboring cube categories and records the Lean~4 formalization.
+
+\section{A Combinatorial Cubical Ky Fan Parity Theorem}\label{sec:kyfan}
+
+We begin with the finite combinatorial core.
+For $d \ge 1$, a tuple $\ell = (\ell_0, \dots, \ell_{d-1}) \in \Z^d$ is called \emph{Fan-$+$-alternating} (\leandecl{IsFanPosAlt}{140}) if there exists a permutation $\sigma \in S_d$ such that
+\[
+  0 < |\ell_{\sigma(0)}| < |\ell_{\sigma(1)}| < \cdots < |\ell_{\sigma(d-1)}|
+  \quad \text{and} \quad
+  (-1)^r \ell_{\sigma(r)} > 0 \quad (0 \le r < d),
+\]
+so the signs sorted by strictly increasing absolute value are $+, -, +, \dots, (-1)^{d-1}$.
+Call $\ell$ \emph{Fan-$-$-alternating} if $-\ell = (-\ell_0, \dots, -\ell_{d-1})$ is Fan-$+$-alternating; the two conditions are mutually exclusive (\leandecl{not\_\allowbreak{}isFanPosAlt\_\allowbreak{}and\_\allowbreak{}negAlt}{162}) since the sorting permutation $\sigma$ is unique and fixes the sign of $\ell_{\sigma(0)}$.
+
+\begin{lemma}[Facet parity of complementary-free tuples; \leandecl{odd\_\allowbreak{}card\_\allowbreak{}fanPosAlt\_\allowbreak{}facets\_\allowbreak{}iff}{329}]\label{lem:facet-parity}
+Let $m \ge 0$ and let $g = (g_0, \dots, g_{m+1}) \in \Z^{m+2}$ satisfy $g_i \ne 0$ and $g_i + g_j \ne 0$ for all $i, j$.
+For each $t \in \{0, \dots, m + 1\}$, let $\partial_t g \in \Z^{m+1}$ be obtained by deleting $g_t$.
+Then the number of indices $t \in \{0, \dots, m + 1\}$ such that $\partial_t g$ is Fan-$+$-alternating is odd if and only if $g$ is either Fan-$+$-alternating or Fan-$-$-alternating.
+\end{lemma}
+
+\begin{proof}
+Because both sides are invariant under permuting the entries of $g$ (\leandecl{isFanPosAlt\_\allowbreak{}comp\_\allowbreak{}perm}{149}, \leandecl{card\_\allowbreak{}filter\_\allowbreak{}fanPosAlt\_\allowbreak{}perm}{280}), we may assume $0 < |g_0| \le |g_1| \le \cdots \le |g_{m+1}|$.
+For any duplicate $|g_r| = |g_{r+1}|$, the hypothesis $g_r + g_{r+1} \ne 0$ forces $g_r = g_{r+1}$.
+\begin{itemize}[nosep]
+  \item If there are at least two equal adjacent pairs $|g_r| = |g_{r+1}|$ and $|g_s| = |g_{s+1}|$ ($r < s$), then no $\partial_t g$ has strictly increasing absolute values, so the count is $0$ (even) and $g$ is neither Fan-$+$- nor Fan-$-$-alternating.
+  \item If there is a unique equal adjacent pair $g_r = g_{r+1}$, then $\partial_t g$ can have strictly increasing absolute values only for $t \in \{r, r + 1\}$, and $\partial_r g = \partial_{r+1} g$, so the count is $0$ or $2$ (even), while $g$ has a repeated absolute value and is neither Fan-$+$- nor Fan-$-$-alternating.
+  \item If $|g_0| < |g_1| < \cdots < |g_{m+1}|$ is strictly increasing, let $s_i \in \{+1, -1\}$ be the sign of $g_i$.
+  If $s = (+, -, +, \dots)$, deleting any $t$ creates adjacent equal signs unless $t = m + 1$, giving a unique solution ($1$, odd).
+  If $s = (-, +, -, \dots)$, deleting $t$ produces $(+, -, +, \dots)$ if and only if $t = 0$, again giving a unique solution ($1$, odd).
+  Otherwise $s$ is not alternating: there is at least one adjacent equal-sign pair $s_r = s_{r+1}$.
+  If there is a unique such pair and $s_0 = +1$ (so $s$ flips at every index except $r$), then $\partial_t g$ is Fan-$+$-alternating precisely for $t \in \{r, r + 1\}$ ($2$, even); in every other non-alternating case no single deletion produces $(+, -, +, \dots)$ ($0$, even). \qedhere
+\end{itemize}
+\end{proof}
+
+Now equip the three-element set $\Sigma_3 := \{-1, 0, +1\} \subset \Z$ with its usual order $-1 < 0 < +1$ and negation $-x$, and give $\Sigma_3^d$ the coordinatewise order and negation.
+For a sign bit $\varepsilon \in \{0, 1\}$ and step bit $s \in \{0, 1\}$, define $\mathrm{step}(\varepsilon, s) \in \Sigma_3$ (\leandecl{ofStep}{529}) by $\mathrm{step}(1, 0) = 0$, $\mathrm{step}(1, 1) = +1$, $\mathrm{step}(0, 0) = -1$, and $\mathrm{step}(0, 1) = 0$.
+In each orthant $\varepsilon \in \{0, 1\}^d$, the Kuhn $d$-simplex indexed by a permutation $\pi \in S_d$ has monotonically ordered vertices $v^0(\varepsilon, \pi) \le v^1(\varepsilon, \pi) \le \cdots \le v^d(\varepsilon, \pi)$ in $\Sigma_3^d$ (\leandecl{kuhnVert}{550}, \leandecl{kuhnVert\_\allowbreak{}mono}{554}) given by
+\[
+  v^r(\varepsilon, \pi)_i := \mathrm{step}\bigl(\varepsilon_i,\, [\pi^{-1}(i) < r]\bigr)
+  \qquad (0 \le r \le d,\; 0 \le i < d),
+\]
+walking from the corner $v^0$ (entries $0$ where $\varepsilon_i = 1$ and $-1$ where $\varepsilon_i = 0$) to $v^d$ (entries $+1$ where $\varepsilon_i = 1$ and $0$ where $\varepsilon_i = 0$) by incrementing coordinates in the order $\pi(0), \pi(1), \dots, \pi(d - 1)$.
+
+For $d = m + 1 \ge 1$, the boundary $(d - 1)$-simplices lying on $\partial[-1, 1]^d = \Sigma_3^d \setminus \{0\}$ are parametrized without repetition by triples $\sigma = (b, \varepsilon, \pi) \in \{0, 1\} \times \{0, 1\}^d \times S_d$ (\leandecl{BdrySimp}{567}, \leandecl{isBdry}{569}) such that either:
+\begin{itemize}[nosep]
+  \item $b = 1$ and $\varepsilon_{\pi(0)} = 1$, with vertices $w_r(\sigma) := v^{r+1}(\varepsilon, \pi)$ ($0 \le r \le m$), all sharing coordinate $w_r(\sigma)_{\pi(0)} = +1$; or
+  \item $b = 0$ and $\varepsilon_{\pi(m)} = 0$, with vertices $w_r(\sigma) := v^r(\varepsilon, \pi)$ ($0 \le r \le m$), all sharing coordinate $w_r(\sigma)_{\pi(m)} = -1$.
+\end{itemize}
+In both cases $w_0(\sigma) \le w_1(\sigma) \le \cdots \le w_m(\sigma)$, and all $d$ vertices share a fixed nonzero coordinate.
+
+\begin{theorem}[Cubical Ky Fan parity theorem; \leandecl{odd\_\allowbreak{}card\_\allowbreak{}bdry\_\allowbreak{}fanPosAlt}{1385}]\label{thm:kyfan}
+Let $d = m + 1 \ge 1$ and let $F : \Sigma_3^d \to \Z$ satisfy:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $F(x) \ne 0$ and $F(-x) = -F(x)$ for every $x \in \Sigma_3^d \setminus \{0\}$;
+  \item $F(x) + F(y) \ne 0$ whenever $x, y \in \Sigma_3^d$ satisfy $x \le y$ and $x_i = y_i \ne 0$ for some $0 \le i < d$.
+\end{enumerate}
+Then the number of boundary $(d - 1)$-simplices $\sigma$ whose label tuple $\bigl(F(w_0(\sigma)), \dots, F(w_m(\sigma))\bigr)$ is Fan-$+$-alternating is odd.
+\end{theorem}
+
+\begin{proof}
+We induct on $m \ge 0$ (where $d = m + 1$).
+For $m = 0$ ($d = 1$), there are exactly two boundary $0$-simplices, with single vertices $(+1)$ and $(-1)$; since $F(-1) = -F(+1) \ne 0$, exactly one of $F(+1), F(-1)$ is positive, giving count~$1$ (odd).
+
+For the inductive step from $m$ ($d = m + 1$) to $m + 1$ ($d' = m + 2$), let $\mathcal{B}$ be the set of boundary $(m + 1)$-simplices of $[-1, 1]^{m+2}$, partitioned into the upper hemisphere $\mathcal{H}^+ := \{\sigma \in \mathcal{B} : \varepsilon_{m+1} = 1\}$ and the lower hemisphere $\mathcal{H}^- := \{\sigma \in \mathcal{B} : \varepsilon_{m+1} = 0\}$.
+Consider the set $\mathcal{P}$ of pairs $(\sigma, t) \in \mathcal{H}^+ \times \{0, \dots, m + 1\}$ such that the $t$-th facet (obtained by deleting $w_t(\sigma)$) has Fan-$+$-alternating $F$-labels.
+
+On the one hand, grouping $\mathcal{P}$ by $\sigma \in \mathcal{H}^+$, all vertices $w_0(\sigma) \le \cdots \le w_{m+1}(\sigma)$ lie in $\Sigma_3^{m+2} \setminus \{0\}$ and share a nonzero coordinate, so $g_r = F(w_r(\sigma))$ satisfies the hypotheses of Lemma~\ref{lem:facet-parity}.
+Summing modulo~$2$ over $\sigma \in \mathcal{H}^+$ shows that $|\mathcal{P}|$ has the same parity as $|\mathcal{H}^+_+| + |\mathcal{H}^+_-|$, where $\mathcal{H}^+_{\pm}$ consists of the Fan-$\pm$-alternating simplices in $\mathcal{H}^+$ (disjoint by the remark preceding Lemma~\ref{lem:facet-parity}).
+Moreover, the antipodal map $\alpha(b, \varepsilon, \pi) := (\neg b, \neg\varepsilon, \pi \circ \mathrm{rev})$ (\leandecl{antiSimp}{600}) is an involution on $\mathcal{B}$ reversing vertex order and negating every vertex ($w_r(\alpha(\sigma)) = -w_{m+1-r}(\sigma)$, \leandecl{simpVert\_\allowbreak{}antiSimp}{613}).
+By~(i), $\alpha$ carries $\mathcal{H}^+_-$ bijectively onto the Fan-$+$-alternating simplices in $\mathcal{H}^-$.
+Thus $|\mathcal{P}| \equiv |\mathcal{B}_+| \pmod{2}$, where $\mathcal{B}_+$ is the set of all Fan-$+$-alternating boundary $(m + 1)$-simplices.
+
+On the other hand, partition $\mathcal{H}^+ \times \{0, \dots, m + 1\}$ into \emph{equator} pairs (\leandecl{isEquator}{642})---those whose $t$-th facet lies entirely in the hyperplane $\{x_{m+1} = 0\}$, namely $b = 1, t = m + 1, \pi(m + 1) = m + 1$ and $b = 0, t = 0, \pi(0) = m + 1$ (since $\varepsilon_{m+1} = 1$, every vertex of the deleted-endpoint facet then has last coordinate~$0$)---and \emph{interior} (non-equator) pairs:
+\begin{itemize}[nosep]
+  \item Every interior facet in $\mathcal{H}^+$ is shared by exactly two pairs in $\mathcal{H}^+ \times \{0, \dots, m + 1\}$, paired by an explicit fixed-point-free involution $\tau$ (\leandecl{hemiTau}{687}, \leandecl{hemiTau\_\allowbreak{}invol}{888}, \leandecl{hemiTau\_\allowbreak{}ne}{994}) that preserves the ordered facet vertex tuple (\leandecl{hemiTau\_\allowbreak{}faceVert}{1077}): deleting an internal vertex switches $\pi$ by the adjacent transposition swapping the two consecutive steps; deleting the outer vertex switches $(b = 1, t = 0) \leftrightarrow (b = 0, t = m + 1)$ when $\varepsilon_{\pi(0)} = 1$ and $\varepsilon_{\pi(m+1)} = 0$, or else cyclically shifts $\pi$ and flips the unique active coordinate sign $\varepsilon_j$ (with $j \ne m + 1$, preserving $\varepsilon_{m+1} = 1$) across the internal wall $\{x_j = 0\}$.
+  Thus $\tau$ restricts to a fixed-point-free involution on the interior pairs of $\mathcal{P}$, which therefore have even cardinality (\leandecl{even\_\allowbreak{}card\_\allowbreak{}of\_\allowbreak{}fpf\_\allowbreak{}involution}{80}).
+  \item The equator pairs biject explicitly via \leandecl{liftEquator}{1230} (\leandecl{liftEquator\_\allowbreak{}faceVert}{1345}) with the boundary $m$-simplices of $[-1, 1]^{m+1}$ labeled by $F'(x_0, \dots, x_m) := F(x_0, \dots, x_m, 0)$, which inherits properties (i)--(ii).
+  By the induction hypothesis, the number of Fan-$+$-alternating equator pairs is odd.
+\end{itemize}
+Therefore $|\mathcal{B}_+| \equiv |\mathcal{P}| \equiv 1 \pmod{2}$, so $|\mathcal{B}_+|$ is odd.
+\end{proof}
+
+\begin{corollary}[No bounded antipodal labeling; \leandecl{no\_\allowbreak{}antipodal\_\allowbreak{}labeling}{1627}]\label{cor:no-labeling}
+For $k \ge 1$, there is no function $F : \Sigma_3^{k+1} \to \Z$ satisfying \textup{(i)}--\textup{(ii)} of Theorem~\ref{thm:kyfan} \textup{(}with $d = k + 1$\textup{)} and $|F(x)| \le k$ for all $x \in \Sigma_3^{k+1} \setminus \{0\}$.
+\end{corollary}
+
+\begin{proof}
+Theorem~\ref{thm:kyfan} yields a boundary $k$-simplex $\sigma$ whose $k + 1$ vertex labels admit a permutation with $1 \le |F(w_{\sigma_0})| < |F(w_{\sigma_1})| < \cdots < |F(w_{\sigma_k})|$, forcing $|F(w_{\sigma_k})| \ge k + 1 > k$.
+\end{proof}
+
+\section{Mixed De Morgan Cubes and the Pentagon Equalizer}\label{sec:mixed}
+
+\subsection{Antipodal partial-sum labeling of mixed cubes}
+
+For $d \in \N$, call a vertex $x \in V_d = \mathbf{4}^d$ \emph{mixed} (\leandecl{IsMixed}{1672}) if there exist $i, j \in \{0, \dots, d - 1\}$ with $x_i = \bzz$ and $x_j = \boo$, and write $M_d \subseteq V_d$ for the set of mixed vertices.
+Clearly $M_0 = M_1 = \varnothing$, $M_d \ne \varnothing$ for all $d \ge 2$, and $\rev_d(M_d) = M_d$ (\leandecl{isMixed\_\allowbreak{}reverse}{1675}).
+
+Fix $k \ge 2$.
+For $y \in M_k$, let $Z(y) := \{i < k : y_i = \bzz\}$ and $O(y) := \{i < k : y_i = \boo\}$; these sets are disjoint and nonempty, of sizes $z(y) := |Z(y)| \ge 1$ and $o(y) := |O(y)| \ge 1$.
+For each prefix threshold $j \in \{0, \dots, k - 2\}$, define the centered partial sum
+\[
+  S_j(y) := \bigl|O(y) \cap [0, j]\bigr|\, z(y) - \bigl|Z(y) \cap [0, j]\bigr|\, o(y) \in \Z.
+\]
+Because $Z(y)$ and $O(y)$ are disjoint and nonempty, $|Z(y) \cup O(y)| \ge 2$, so the least index $i_* \in Z(y) \cup O(y)$ satisfies $i_* \le k - 2$ and $S_{i_*}(y) = z(y) > 0$ (if $i_* \in O(y)$) or $S_{i_*}(y) = -o(y) < 0$ (if $i_* \in Z(y)$).
+Hence $\max_{0 \le j \le k - 2} |S_j(y)| \ge 1$.
+Let $j^*(y) \in \{0, \dots, k - 2\}$ be the least index attaining $\max_{0 \le j \le k - 2} |S_j(y)|$, and define the label $L_k : M_k \to \Z$ (\leandecl{mixedLabel}{1793}) by
+\begin{equation}\label{eq:mixed-label}
+  L_k(y) := \begin{cases}
+    +(j^*(y) + 1), & S_{j^*(y)}(y) > 0, \\
+    -(j^*(y) + 1), & S_{j^*(y)}(y) < 0.
+  \end{cases}
+\end{equation}
+
+\begin{lemma}[Properties of $L_k$; \leandecl{mixedLabel\_\allowbreak{}bounds}{1799}, \leandecl{mixedLabel\_\allowbreak{}reverse}{1808}, \leandecl{mixedLabel\_\allowbreak{}no\_\allowbreak{}comp}{1838}]\label{lem:mixed-label}
+Let $k \ge 2$.
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $1 \le |L_k(y)| \le k - 1$ and $L_k(\rev_k(y)) = -L_k(y)$ for every $y \in M_k$.
+  \item If $y, y' \in M_k$ satisfy $y \le y'$, then $L_k(y) + L_k(y') \ne 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), $0 \le j^*(y) \le k - 2$ gives $1 \le |L_k(y)| \le k - 1$.
+Since $\rev_k$ swaps $\bzz$ and $\boo$, we have $Z(\rev_k(y)) = O(y)$ and $O(\rev_k(y)) = Z(y)$, so $S_j(\rev_k(y)) = -S_j(y)$ for every $j$.
+Thus $|S_j(\rev_k(y))| = |S_j(y)|$, forcing $j^*(\rev_k(y)) = j^*(y)$ and reversing the sign of $S_{j^*}$, so $L_k(\rev_k(y)) = -L_k(y)$.
+
+For (ii), suppose for contradiction that $y \le y'$ in $M_k$ and $L_k(y) = -L_k(y')$.
+Replacing $(y, y')$ by $(\rev_k(y'), \rev_k(y))$ (which still satisfies $\rev_k(y') \le \rev_k(y)$) if $L_k(y) > 0$, we may assume $L_k(y) = -(j + 1)$ and $L_k(y') = +(j + 1)$ for some $0 \le j \le k - 2$.
+Then $j$ maximizes both $|S_{\bullet}(y)|$ and $|S_{\bullet}(y')|$, and $S_j(y) < 0 < S_j(y')$.
+Since $\bzz$ is the bottom and $\boo$ is the top of $\mathbf{4}$, the inequality $y \le y'$ implies $Z(y') \subseteq Z(y)$ and $O(y) \subseteq O(y')$.
+
+The set $Z(y') \setminus [0, j]$ is nonempty: otherwise $|Z(y') \cap [0, j]| = z(y')$, giving $S_j(y') = (|O(y') \cap [0, j]| - o(y')) z(y') \le 0$, contradicting $S_j(y') > 0$.
+Likewise, $O(y) \setminus [0, j]$ is nonempty: otherwise $|O(y) \cap [0, j]| = o(y)$, giving $S_j(y) = o(y)(z(y) - |Z(y) \cap [0, j]|) \ge 0$, contradicting $S_j(y) < 0$.
+Let $r_1 := \min(Z(y') \setminus [0, j])$ and $r_2 := \min(O(y) \setminus [0, j])$, both in $[j + 1, k - 1]$.
+Since $r_1 \in Z(y') \subseteq Z(y)$, $r_2 \in O(y)$, and $Z(y) \cap O(y) = \varnothing$, we have $r_1 \ne r_2$.
+\begin{itemize}[nosep]
+  \item If $r_1 < r_2$, then $r_1 \le k - 2$, no element of $O(y)$ lies in $[j + 1, r_1]$ (so $|O(y) \cap [0, r_1]| = |O(y) \cap [0, j]|$), and $r_1 \in Z(y) \cap [j + 1, r_1]$ (so $|Z(y) \cap [0, r_1]| \ge |Z(y) \cap [0, j]| + 1$).
+  Hence $S_{r_1}(y) \le S_j(y) - o(y) < S_j(y) < 0$, so $|S_{r_1}(y)| > |S_j(y)|$, contradicting maximality at $j$.
+  \item If $r_2 < r_1$, then $r_2 \le k - 2$, no element of $Z(y')$ lies in $[j + 1, r_2]$, and $r_2 \in O(y) \subseteq O(y')$ gives $|O(y') \cap [0, r_2]| \ge |O(y') \cap [0, j]| + 1$.
+  Hence $S_{r_2}(y') \ge S_j(y') + z(y') > S_j(y') > 0$, so $|S_{r_2}(y')| > |S_j(y')|$, again contradicting maximality at $j$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[No dimension-dropping mixed cube map; \leandecl{no\_\allowbreak{}mixed\_\allowbreak{}cubeMap}{2082}]\label{thm:no-mixed}
+For every integer $k \ge 2$, there is no morphism $\varphi : \langle k + 1 \rangle \to \langle k \rangle$ in $\Bdm$ such that $\varphi(M_{k+1}) \subseteq M_k$.
+\end{theorem}
+
+\begin{proof}
+Suppose such a morphism $\varphi$ exists.
+Embed $\Sigma_3 \hookrightarrow \mathbf{4}$ via $\eta(-1) = \bzz$, $\eta(0) = \bzo$, $\eta(+1) = \boo$; since $\rev_1(\bzo) = \bzo$, the coordinatewise map $\eta^{k+1} : \Sigma_3^{k+1} \to V_{k+1}$ is monotone and satisfies $\eta^{k+1}(-x) = \rev_{k+1}(\eta^{k+1}(x))$.
+Define $F : \Sigma_3^{k+1} \to \Z$ by $F(0) := 0$ and, for $x \in \Sigma_3^{k+1} \setminus \{0\}$,
+\[
+  F(x) := \begin{cases}
+    L_k\bigl(\varphi(\eta^{k+1}(x))\bigr), & -1 \in x \text{ and } +1 \in x, \\
+    -k, & -1 \in x \text{ and } +1 \notin x, \\
+    +k, & -1 \notin x \text{ and } +1 \in x.
+  \end{cases}
+\]
+By Lemma~\ref{lem:mixed-label}(i) and $\varphi \circ \rev_{k+1} = \rev_k \circ \varphi$, one has $1 \le |F(x)| \le k$ and $F(-x) = -F(x)$ for all $x \in \Sigma_3^{k+1} \setminus \{0\}$.
+Moreover, if $x \le y$ in $\Sigma_3^{k+1}$ share a nonzero coordinate $x_i = y_i \ne 0$, then $x, y \ne 0$ and $F(x) + F(y) \ne 0$: if both $x$ and $y$ are mixed, $\varphi(\eta^{k+1}(x)) \le \varphi(\eta^{k+1}(y))$ in $M_k$ and Lemma~\ref{lem:mixed-label}(ii) applies; if exactly one is mixed, their $|F|$-values lie in $[1, k - 1]$ and $\{k\}$ and so cannot agree; if neither is mixed, the shared coordinate $x_i = y_i \in \{-1, +1\}$ forces $F(x) = F(y) = \pm k$.
+This contradicts Corollary~\ref{cor:no-labeling}.
+\end{proof}
+
+\subsection{The pentagon equalizer \texorpdfstring{$P_5$}{P\_5} and first-extremal maps}
+
+Define two parallel morphisms $f, g : \langle 2 \rangle \to \langle 2 \rangle$ in $\Bdm$ (\leandecl{fMap}{2184}, \leandecl{gMap}{2205}) on $v = ((p_1, q_1), (p_2, q_2)) \in V_2$ by
+\begin{equation}\label{eq:fg-def}
+  f(v) := \bigl((p_1 \vee p_2,\, q_1 \wedge q_2),\; (p_2 \wedge q_2,\, p_2 \vee q_2)\bigr), \qquad
+  g(v) := \bigl((q_1,\, p_1),\; (p_1 \wedge p_2,\, q_1 \vee q_2)\bigr),
+\end{equation}
+where $\wedge, \vee$ on $\{0, 1\}$ denote $\min, \max$.
+Both $f$ and $g$ are manifestly monotone and commute with $\rev_2$ by De Morgan's laws (dually encoding the two De Morgan identities $g_1 \vee g_2 = \neg g_1$ and $g_2 \wedge \neg g_2 = g_1 \wedge g_2$).
+Consider the five elements (\leandecl{p5Bot}{2168}--\leandecl{IsP5}{2174})
+\[
+  \bot = (\bzz, \bzz), \quad a = (\bzz, \bzo), \quad b = (\boo, \bzo), \quad
+  m = (\bzo, \boz), \quad \top = (\boo, \boo)
+\]
+forming the pentagon $P_5 := \{\bot, a, b, m, \top\} \subset V_2$, ordered by $\bot < a < b < \top$ and $\bot < m < \top$ (with $m$ incomparable to $a$ and $b$), where $\rev_2(\bot) = \top$, $\rev_2(a) = b$, and $\rev_2(m) = m$.
+Direct check over all $16$ elements of $V_2$ gives $\{v \in V_2 : f(v) = g(v)\} = P_5$: indeed $f(v)_1 = g(v)_1$ reads $p_1 \vee p_2 = q_1$ and $q_1 \wedge q_2 = p_1$, forcing $p_2 \le q_1$ and $p_1 \le q_2$, while $f(v)_2 = g(v)_2$ equates $(p_2 \wedge q_2, p_2 \vee q_2) = (p_1 \wedge p_2, q_1 \vee q_2)$, leaving solely $\{\bot, a, b, m, \top\}$; in particular $m$ is the unique fixed point of $\rev_2$ in $P_5$.
+
+For each $n \in \N$, define the \emph{first-extremal} map $h_n : V_n \to P_5 \subset V_2$ (\leandecl{firstExtFn}{2302}, \leandecl{firstExtMap}{2312}) as follows:
+\begin{itemize}[nosep]
+  \item if $x \in M_n$, let $i_0 := \min\{i < n : x_i \in \{\bzz, \boo\}\}$, and set $h_n(x) := a$ if $x_{i_0} = \bzz$ and $h_n(x) := b$ if $x_{i_0} = \boo$;
+  \item if $x \notin M_n$, set $h_n(x) := \bot$ if $\bzz \in x$, $h_n(x) := \top$ if $\boo \in x$, and $h_n(x) := m$ if $x \in \{\bzo, \boz\}^n$.
+\end{itemize}
+
+\begin{proposition}[Non-factorization of $h_n$; \leandecl{isMixed\_\allowbreak{}of\_\allowbreak{}map\_\allowbreak{}eq\_\allowbreak{}p5AB}{2245}, \leandecl{no\_\allowbreak{}factor\_\allowbreak{}firstExtMap}{2502}]\label{prop:no-factor}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item For every $n \in \N$, $h_n$ is a morphism $\langle n \rangle \to \langle 2 \rangle$ in $\Bdm$ satisfying $f \circ h_n = g \circ h_n$ \textup{(}\leandecl{firstExtMap\_\allowbreak{}comp}{2443}\textup{)} and $h_n(M_n) \subseteq \{a, b\}$ \textup{(}\leandecl{firstExtMap\_\allowbreak{}mixed}{2467}\textup{)}.
+  \item If $r : \langle k \rangle \to \langle 2 \rangle$ satisfies $f \circ r = g \circ r$ and $r(y) \in \{a, b\}$, then $y \in M_k$.
+  \item For every $n \ge 2$ and every $0 \le k < n$, there do not exist morphisms $\varphi : \langle n \rangle \to \langle k \rangle$ and $r : \langle k \rangle \to \langle 2 \rangle$ in $\Bdm$ with $f \circ r = g \circ r$ and $r \circ \varphi = h_n$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Since $\rev_n$ swaps $\bzz \leftrightarrow \boo$ and preserves $\{\bzo, \boz\}$, it leaves $\{i : x_i \in \{\bzz, \boo\}\}$ invariant while swapping $a \leftrightarrow b$ and $\bot \leftrightarrow \top$ and fixing $m$; hence $h_n \circ \rev_n = \rev_2 \circ h_n$.
+To verify monotonicity, let $x \le x'$ in $V_n$, so $Z(x') \subseteq Z(x)$ and $O(x) \subseteq O(x')$.
+If $h_n(x) = \bot$ or $h_n(x') = \top$, then $h_n(x) \le h_n(x')$ holds since $\bot \le v \le \top$ for all $v \in P_5$.
+If $h_n(x) = m$, then $Z(x') \subseteq Z(x) = \varnothing$, so $h_n(x') \in \{m, \top\}$ and $m \le h_n(x')$.
+If $h_n(x) \in \{a, b\}$, then $x \in M_n$, so $O(x') \supseteq O(x) \ne \varnothing$; thus either $x' \notin M_n$ (forcing $Z(x') = \varnothing$ and $h_n(x') = \top$) or $x' \in M_n$.
+In the latter case, since $a < b$, only $h_n(x) = b$ requires checking: here $x_{i_0} = \boo$ at $i_0 = \min(Z(x) \cup O(x))$, so $x'_{i_0} = \boo$; if $i_1 = \min(Z(x') \cup O(x'))$ had $x'_{i_1} = \bzz$, then $i_1 \le i_0$ (as $i_0 \in O(x')$) and $x_{i_1} = \bzz$ would give $i_0 \le i_1$, forcing $i_1 = i_0$ and contradicting $\bzz \ne \boo$.
+Thus $h_n(x') = b$.
+Finally, $h_n(V_n) \subseteq P_5$ gives $f \circ h_n = g \circ h_n$, and $h_n(M_n) \subseteq \{a, b\}$ by definition.
+
+(ii) Suppose $f(r(y)) = g(r(y))$ (so $r(y) \in P_5$) and $r(y) \in \{a, b\}$.
+If $\boo \notin y$, define $u \in V_k$ by replacing every $\bzz$ coordinate of $y$ with $\bzo$ and leaving $\bzo, \boz$ coordinates unchanged; then $y \le u$ and $\rev_k(u) = u$.
+Hence $r(u) \in P_5$ satisfies $\rev_2(r(u)) = r(\rev_k(u)) = r(u)$, forcing $r(u) = m = (\bzo, \boz)$ and therefore $r(y) \le m$; this is impossible because $a_2 = b_2 = \bzo \not\le \boz = m_2$.
+Thus $\boo \in y$.
+Applying the same argument to $\rev_k(y)$ (as $r(\rev_k(y)) = \rev_2(r(y)) \in \{a, b\}$) yields $\boo \in \rev_k(y)$, i.e., $\bzz \in y$, so $y \in M_k$.
+
+(iii) Suppose $r \circ \varphi = h_n$ with $f \circ r = g \circ r$ and $k < n$.
+For every $x \in M_n$, we have $r(\varphi(x)) = h_n(x) \in \{a, b\}$ by~(i), so $\varphi(x) \in M_k$ by~(ii).
+If $k \le 1$, choosing any $x \in M_n$ (as $n \ge 2$) yields $\varphi(x) \in M_k = \varnothing$, impossible.
+If $k \ge 2$, then $k + 1 \le n$; let $\iota : \langle k + 1 \rangle \to \langle n \rangle$ pad $z \in V_{k+1}$ with $\bzo$ in coordinates $k + 1, \dots, n - 1$ (monotone and $\rev$-equivariant, as $\rev_1(\bzo) = \bzo$).
+Then $\iota(M_{k+1}) \subseteq M_n$, so $\varphi \circ \iota : \langle k + 1 \rangle \to \langle k \rangle$ sends $M_{k+1}$ into $M_k$, contradicting Theorem~\ref{thm:no-mixed}.
+\end{proof}
+
+\section{Non-Compactness of the Equalizer and the Exponential}\label{sec:presheaves}
+
+\begin{lemma}[Dimension bound; \leandecl{exists\_\allowbreak{}dim\_\allowbreak{}bound\_\allowbreak{}of\_\allowbreak{}isFinitelyPresentable}{2699}]\label{lem:dim-bound}
+If $P \in \Pdm$ is finitely presentable, then there exists $N \in \N$ such that for every $n \in \N$ and every $n$-cell $x \in P\langle n \rangle$, there exist $k \le N$, a morphism $\varphi : \langle n \rangle \to \langle k \rangle$ in $\Bdm$, and a $k$-cell $w \in P\langle k \rangle$ with $P(\varphi^{\mathrm{op}})(w) = x$.
+\end{lemma}
+
+\begin{proof}
+For each $N \in \N$, let $P_{\le N} \subseteq P$ be the subpresheaf whose sections over $\langle n \rangle$ are all elements of the form $P(\varphi^{\mathrm{op}})(w)$ with $k \le N$, $\varphi : \langle n \rangle \to \langle k \rangle$, and $w \in P\langle k \rangle$ (closed under restriction by composition in $\Bdm$).
+The chain $P_{\le 0} \hookrightarrow P_{\le 1} \hookrightarrow \cdots$ is filtered (indexed by $(\N, \le)$) and its colimit in $\Pdm$ is $P$, since every $x \in P\langle n \rangle$ lies in $P_{\le n}\langle n \rangle$ via $\varphi = \id_{\langle n \rangle}$.
+Because $\Hom_{\Pdm}(P, -)$ preserves filtered colimits, $\id_P : P \to P$ factors through the inclusion $P_{\le N} \hookrightarrow P$ for some $N \in \N$, which yields the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:eq}]
+Put $E := \eq(yf, yg : y\langle 2 \rangle \rightrightarrows y\langle 2 \rangle) \in \Pdm$ for $f, g$ as in~\eqref{eq:fg-def}, so $n$-cells of $E$ correspond naturally to morphisms $u : \langle n \rangle \to \langle 2 \rangle$ satisfying $f \circ u = g \circ u$ (recall $f \circ u$ is written $u \gg f$ in $\Bdm$), with restriction along $\varphi : \langle n \rangle \to \langle k \rangle$ given by $r \mapsto r \circ \varphi$.
+If $E$ were finitely presentable, Lemma~\ref{lem:dim-bound} would yield a bound $N \in \N$.
+Setting $n := \max(N + 1, 2)$ and taking the $n$-cell $h_n \in E\langle n \rangle$ (valid by Proposition~\ref{prop:no-factor}(i)) gives $k \le N < n$, $\varphi : \langle n \rangle \to \langle k \rangle$, and $r : \langle k \rangle \to \langle 2 \rangle$ with $f \circ r = g \circ r$ and $r \circ \varphi = h_n$, contradicting Proposition~\ref{prop:no-factor}(iii).
+Since representables $y\langle 2 \rangle$ are compact and coherent in any presheaf topos whereas their equalizer $E$ is not compact, $\Pdm$ is not coherent~\cite[A1.1, D3.3]{Johnstone2002}.
+\end{proof}
+
+To deduce Theorem~\ref{thm:main}, note first that $\Bdm$ has strict Cartesian products $\langle a \rangle \times \langle b \rangle = \langle a + b \rangle$ via coordinate concatenation (\leandecl{pairMap}{2795}) with projections $\pi_1 : \langle a + b \rangle \to \langle a \rangle$ and $\pi_2 : \langle a + b \rangle \to \langle b \rangle$, so $y\langle a \rangle \times y\langle b \rangle \cong y\langle a + b \rangle$.
+For each $c = \langle m \rangle$, let $d_0^c, d_1^c : c \to \langle 1 \rangle$ be the constant maps with values $\bzo$ and $\boz$, respectively (note $d_0^c \ne d_1^c$ for every $c$, as $V_m$ always contains the constant-$\bzo$ point).
+
+Construct the two explicit presheaves $X, Y \in \Pdm$ (\leandecl{circleSet}{2788}, \leandecl{pentagonGlueSet}{2916}) as pointwise quotients of finite coproducts of representables:
+\begin{itemize}[nosep]
+  \item $X := \coeq(yd_0^{\langle 0 \rangle}, yd_1^{\langle 0 \rangle} : y\langle 0 \rangle \rightrightarrows y\langle 1 \rangle)$, so $X(c) = \Hom_{\Bdm}(c, \langle 1 \rangle)/{\sim_X}$ where $\sim_X$ identifies $d_0^c$ with $d_1^c$ and no other elements;
+  \item $Y := \coeq(\lambda, \rho : y\langle 2 \rangle \sqcup y\langle 2 \rangle \rightrightarrows y\langle 4 \rangle \sqcup y\langle 3 \rangle)$, with sections $Y(c) = \bigl(\Hom_{\Bdm}(c, \langle 4 \rangle) \sqcup \Hom_{\Bdm}(c, \langle 3 \rangle)\bigr)/{\sim_Y}$ generated by the identifications
+  \begin{equation}\label{eq:Y-rel}
+    \inl\bigl((u, f \circ u)\bigr) \sim_Y \inr\bigl((u, d_0^c)\bigr), \qquad
+    \inl\bigl((u, g \circ u)\bigr) \sim_Y \inr\bigl((u, d_1^c)\bigr)
+  \end{equation}
+  for all $u : c \to \langle 2 \rangle$.
+\end{itemize}
+Because every representable $y(c)$ is finitely presentable (\leandecl{isFinitelyPresentable\_\allowbreak{}yoneda}{2563}) and finitely presentable objects are closed under binary coproducts and coequalizers (\leandecl{isFinitelyPresentable\_\allowbreak{}sumPresheaf}{2580}, \leandecl{isFinitelyPresentable\_\allowbreak{}quotPresheaf}{2653}), both $X$ and $Y$ are finitely presentable (\leandecl{isFinitelyPresentable\_\allowbreak{}circleSet}{2790}, \leandecl{isFinitelyPresentable\_\allowbreak{}pentagonGlueSet}{2918}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+It remains to prove that $Y^X = \ihom(X, Y)$ is not finitely presentable (\leandecl{not\_\allowbreak{}isFinitelyPresentable\_\allowbreak{}ihom}{3068}).
+First define the normal-form map $\nu_c : \Hom(c, \langle 4 \rangle) \sqcup \Hom(c, \langle 3 \rangle) \to \Hom(c, \langle 4 \rangle) \sqcup \Hom(c, \langle 3 \rangle)$ (\leandecl{glueNorm}{2926}) by fixing every $\inl(\alpha)$ and sending $\inr(\gamma)$ (with $\gamma = (\pi_1 \circ \gamma, \pi_2 \circ \gamma) : c \to \langle 2 + 1 \rangle$) to
+\[
+  \nu_c\bigl(\inr(\gamma)\bigr) := \begin{cases}
+    \inl\bigl((\pi_1 \circ \gamma,\, f \circ \pi_1 \circ \gamma)\bigr), & \pi_2 \circ \gamma = d_0^c, \\
+    \inl\bigl((\pi_1 \circ \gamma,\, g \circ \pi_1 \circ \gamma)\bigr), & \pi_2 \circ \gamma = d_1^c, \\
+    \inr(\gamma), & \text{otherwise}.
+  \end{cases}
+\]
+Because $d_0^c \ne d_1^c$, $\nu_c$ sends both sides of each generating pair in~\eqref{eq:Y-rel} to the exact same element, so $z \sim_Y z'$ implies $\nu_c(z) = \nu_c(z')$ (\leandecl{glueNorm\_\allowbreak{}eq\_\allowbreak{}of\_\allowbreak{}quot\_\allowbreak{}eq}{2939}).
+
+For each $n \in \N$, an element of $Y^X\langle n \rangle$ corresponds naturally to a morphism $\eta : X \times y\langle n \rangle \to Y$.
+Evaluating $\eta$ at $\langle n + 1 \rangle = \langle n \rangle \times \langle 1 \rangle$ on the universal cylinder cell $([\pi_2], \pi_1) \in X\langle n + 1 \rangle \times y\langle n \rangle\langle n + 1 \rangle$ produces an element $\mathrm{ev}_n(\eta) \in Y\langle n + 1 \rangle$ (\leandecl{evalLoop}{2955}) satisfying:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+  \item \emph{Boundary condition} (\leandecl{evalLoop\_\allowbreak{}boundary}{2959}): restricting $\mathrm{ev}_n(\eta)$ along $i_0^n := (\id_{\langle n \rangle}, d_0^{\langle n \rangle})$ and $i_1^n := (\id_{\langle n \rangle}, d_1^{\langle n \rangle}) : \langle n \rangle \to \langle n + 1 \rangle$ gives the same element in $Y\langle n \rangle$ (since $[d_0^{\langle n \rangle}] = [d_1^{\langle n \rangle}]$ in $X\langle n \rangle$);
+  \item \emph{Naturality} (\leandecl{evalLoop\_\allowbreak{}whisker}{2979}): for any $\varphi : \langle n \rangle \to \langle k \rangle$, $\mathrm{ev}_n\bigl(\eta \circ (\id_X \times y\varphi)\bigr) = Y\bigl((\varphi \times \id_{\langle 1 \rangle})^{\mathrm{op}}\bigr)(\mathrm{ev}_k(\eta))$.
+\end{enumerate}
+
+Suppose for contradiction that $Y^X$ is finitely presentable, let $N \in \N$ be given by Lemma~\ref{lem:dim-bound}, and set $n := \max(N + 1, 2)$.
+Since $f \circ h_n = g \circ h_n$, the cylinder cell $\inr((h_n \circ \pi_1, \pi_2)) \in Y\langle n + 1 \rangle$ defines a well-defined loop morphism $\eta_n : X \times y\langle n \rangle \to Y$ sending $([\tau], \alpha) \in X(c) \times \Hom(c, \langle n \rangle)$ to $[\inr((h_n \circ \alpha, \tau))] \in Y(c)$ (indeed, for $\tau = d_0^c$ and $\tau = d_1^c$, \eqref{eq:Y-rel} identifies these with $[\inl((h_n \circ \alpha, f \circ h_n \circ \alpha))] = [\inl((h_n \circ \alpha, g \circ h_n \circ \alpha))]$), and $\mathrm{ev}_n(\eta_n) = [\inr((h_n \circ \pi_1, \pi_2))]$ (\leandecl{evalLoop\_\allowbreak{}mkStdLoopHom}{3034}).
+
+By Lemma~\ref{lem:dim-bound}, there exist $k \le N < n$, $\varphi : \langle n \rangle \to \langle k \rangle$, and $\eta : X \times y\langle k \rangle \to Y$ such that $\eta_n = \eta \circ (\id_X \times y\varphi)$.
+Put $\psi := \varphi \times \id_{\langle 1 \rangle} = (\varphi \circ \pi_1, \pi_2) : \langle n + 1 \rangle \to \langle k + 1 \rangle$.
+By~(b),
+\[
+  Y(\psi^{\mathrm{op}})\bigl(\mathrm{ev}_k(\eta)\bigr) = \bigl[\inr\bigl((h_n \circ \pi_1, \pi_2)\bigr)\bigr] \quad \text{in } Y\langle n + 1 \rangle.
+\]
+Apply $\nu_{\langle n + 1 \rangle}$ to both sides.
+Because $\pi_2 : \langle n + 1 \rangle \to \langle 1 \rangle$ takes both values $\bzz$ and $\boo$ and so is neither $d_0^{\langle n + 1 \rangle}$ nor $d_1^{\langle n + 1 \rangle}$, the right-hand side has normal form $\inr((h_n \circ \pi_1, \pi_2))$.
+Therefore $\mathrm{ev}_k(\eta)$ cannot have the form $[\inl(\alpha)]$ (whose restriction and normal form stay in $\inl$), and must equal $[\inr(\gamma)]$ for some $\gamma : \langle k + 1 \rangle \to \langle 3 \rangle$ satisfying
+\begin{equation}\label{eq:gamma-psi}
+  \gamma \circ \psi = (h_n \circ \pi_1,\, \pi_2) : \langle n + 1 \rangle \to \langle 3 \rangle.
+\end{equation}
+
+Restrict $\gamma$ to the two ends $i_0^k = (\id_{\langle k \rangle}, d_0^{\langle k \rangle})$ and $i_1^k = (\id_{\langle k \rangle}, d_1^{\langle k \rangle}) : \langle k \rangle \to \langle k + 1 \rangle$, writing
+\[
+  \gamma \circ i_0^k = (r, \tau_0), \qquad \gamma \circ i_1^k = (r', \tau_1),
+\]
+with $r, r' : \langle k \rangle \to \langle 2 \rangle$ and $\tau_0, \tau_1 : \langle k \rangle \to \langle 1 \rangle$.
+Since $\psi \circ i_{\varepsilon}^n = i_{\varepsilon}^k \circ \varphi$ ($\varepsilon \in \{0, 1\}$), precomposing with $\varphi$ and using~\eqref{eq:gamma-psi} gives
+\[
+  \tau_0 \circ \varphi = d_0^{\langle n \rangle}, \qquad
+  \tau_1 \circ \varphi = d_1^{\langle n \rangle}, \qquad
+  r \circ \varphi = h_n.
+\]
+Because $d_0^{\langle n \rangle} \ne d_1^{\langle n \rangle}$, these force $\tau_0 \ne d_1^{\langle k \rangle}$, $\tau_1 \ne d_0^{\langle k \rangle}$, and $\tau_0 \ne \tau_1$.
+Now condition~(a) for $\eta$ gives $\inr(\gamma \circ i_0^k) \sim_Y \inr(\gamma \circ i_1^k)$ in $Y\langle k \rangle$, hence $\nu_{\langle k \rangle}(\inr(r, \tau_0)) = \nu_{\langle k \rangle}(\inr(r', \tau_1))$.
+Since $\tau_0 \ne d_1^{\langle k \rangle}$ and $\tau_1 \ne d_0^{\langle k \rangle}$:
+\begin{itemize}[nosep]
+  \item if neither $\tau_0 = d_0^{\langle k \rangle}$ nor $\tau_1 = d_1^{\langle k \rangle}$, the normal-form equality gives $\inr(r, \tau_0) = \inr(r', \tau_1)$, contradicting $\tau_0 \ne \tau_1$;
+  \item if only one holds, an $\inl$ element would equal an $\inr$ element, impossible;
+  \item hence $\tau_0 = d_0^{\langle k \rangle}$ and $\tau_1 = d_1^{\langle k \rangle}$, and $\inl((r, f \circ r)) = \inl((r', g \circ r'))$.
+\end{itemize}
+Comparing the two $\langle 2 \rangle$-components yields $r = r'$ and $f \circ r = g \circ r$.
+Together with $r \circ \varphi = h_n$ and $k < n$, this contradicts Proposition~\ref{prop:no-factor}(iii).
+Therefore $Y^X$ is not finitely presentable, proving Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Concluding Remarks and Lean 4 Formalization}\label{sec:remarks}
+
+\begin{remark}[Comparison across cube categories]\label{rem:other-cubes}
+Viewing Theorem~\ref{thm:eq} through the lens of equational unification~\cite{Ghilardi1997,BovaCabrer2014} reveals a sharp divide among algebraic cube categories $\mathcal{C}_{\mathcal{V}} = (\mathrm{Free}_{\mathrm{fg}}\,\mathcal{V})^{\mathrm{op}}$:
+\begin{itemize}[nosep]
+  \item For \emph{Boolean algebras} (Boolean cubes), equational unification is unitary (finitary with most general unifiers), reflecting coherence and finite-limit stability.
+  \item For \emph{bounded distributive lattices} (Dedekind / bi-connection cubes, without involution), \emph{Kleene algebras}, and \emph{De Morgan algebras} ($\Bdm$), unification is nullary~\cite{Ghilardi1997,BovaCabrer2014}, obstructing compactness of representable equalizers.
+  \item For \emph{Cartesian cubes} (and standard Eilenberg--Zilber cube categories~\cite{Campion2023,CavalloSattler2025}), equalizers of compact cubical sets are compact, while $Y^{y\langle 1 \rangle}$ already distinguishes Cartesian from simplicial behavior when finite products of representables grow in dimension.
+\end{itemize}
+Notice that in Theorem~\ref{thm:main} our compact counterexample uses very small dimensions: $X$ is $1$-dimensional (generated by a single $1$-cube) and $Y$ is $4$-dimensional (generated by one $4$-cube and one $3$-cube), yet $Y^X$ requires generating cells of arbitrarily large dimension $n \to \infty$.
+\end{remark}
+
+\subsection*{Formal verification in Lean~4}
+All definitions, lemmas, propositions, and theorems of Sections~\ref{sec:intro}--\ref{sec:presheaves} are formally verified in Lean~4 against Mathlib in the self-contained 3,244-line module \lcode{Mathoverflow490927.lean} (namespace \lcode{Mathoverflow490927}), paired with the 62-line specification \lcode{Challenge.lean} and mechanically checked by \lcode{comparator}.
+The formalization uses only 8 targeted category-theory and finite-combinatorics imports (zero topology or analysis imports), zero \lcode{sorry}, zero custom axioms, zero \lcode{decide} tactic or \lcode{native\_decide} calls, and zero heartbeat-limit overrides; \lcode{\#print axioms} confirms that all exported theorems depend strictly on \lcode{propext}, \lcode{Classical.choice}, and \lcode{Quot.sound}.
+Table~\ref{tab:lean} records the declaration-level correspondence.
+
+\begin{table}[htb]
+\centering
+\caption{Correspondence between paper results and Lean~4 declarations in \lcode{Mathoverflow490927.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper reference & Lean~4 declaration (\lcode{Mathoverflow490927.*}) & Line \\
+\midrule
+De Morgan cubes $\Bdm, \Pdm$ & \lcode{Cube}, \lcode{reverse}, \lcode{CubeMap}, \lcode{CubicalSet} & 43, 51, 55, 72 \\
+Lemma~\ref{lem:facet-parity} & \lcode{IsFanPosAlt}, \lcode{odd\_card\_fanPosAlt\_facets\_iff} & 140, 329 \\
+Kuhn boundary & \lcode{kuhnVert}, \lcode{isBdry}, \lcode{antiSimp} & 550, 569, 600 \\
+Hemisphere pairing & \lcode{isEquator}, \lcode{hemiTau}, \lcode{liftEquator} & 642, 687, 1230 \\
+Theorem~\ref{thm:kyfan} & \lcode{odd\_card\_bdry\_fanPosAlt} & 1385 \\
+Corollary~\ref{cor:no-labeling} & \lcode{no\_antipodal\_labeling} & 1627 \\
+Lemma~\ref{lem:mixed-label} & \lcode{IsMixed}, \lcode{mixedLabel}, \lcode{mixedLabel\_no\_comp} & 1672, 1793, 1838 \\
+Theorem~\ref{thm:no-mixed} & \lcode{no\_mixed\_cubeMap} & 2082 \\
+Equation~\eqref{eq:fg-def} & \lcode{IsP5}, \lcode{fMap}, \lcode{gMap} & 2174, 2184, 2205 \\
+Proposition~\ref{prop:no-factor} & \lcode{firstExtMap}, \lcode{no\_factor\_firstExtMap} & 2312, 2502 \\
+Lemma~\ref{lem:dim-bound} & \lcode{exists\_dim\_bound\_of\_isFinitelyPresentable} & 2699 \\
+Compact $X$ and $Y$ & \lcode{circleSet}, \lcode{pentagonGlueSet}, \lcode{glueNorm} & 2788, 2916, 2926 \\
+Exponential obstruction & \lcode{not\_isFinitelyPresentable\_ihom} & 3068 \\
+Theorem~\ref{thm:main} & \lcode{mathoverflow\_490927} & 3201 \\
+Theorem~\ref{thm:eq} & \lcode{exists\_not\_isFinitelyPresentable\_equalizer} & 3211 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Acknowledgments}
+Proof discovery, Lean~4 formalization, and manuscript preparation were carried out collaboratively by the first author and Gemini (Google DeepMind), with every theorem independently checked by the Lean~4 kernel and \lcode{comparator}.
+
+\begin{thebibliography}{99}
+
+\bibitem{BalbianiGencer2002}
+P.~Balbiani and \c{C}.~Gencer, \emph{Kd45-like modal logics and unification type}, J.\ Appl.\ Non-Classical Logics \textbf{12} (2002), no.~1, 21--36.
+
+\bibitem{BovaCabrer2014}
+S.~Bova and L.~M.~Cabrer, \emph{Unification and projectivity in De Morgan and Kleene algebras}, Order \textbf{31} (2014), no.~2, 159--187.
+
+\bibitem{Campion2023}
+T.~Campion, \emph{Cubical sites as Eilenberg--Zilber categories}, preprint (2023), \url{https://arxiv.org/abs/2303.06206}.
+
+\bibitem{CavalloSattler2025}
+E.~Cavallo and C.~Sattler, \emph{Relative elegance and Cartesian cubes with one connection}, Canad.\ J.\ Math.\ (2025), \url{https://arxiv.org/abs/2210.00807}.
+
+\bibitem{CCHM2018}
+C.~Cohen, T.~Coquand, S.~Huber, and A.~M\"ortberg, \emph{Cubical type theory: a constructive interpretation of the univalence axiom}, in \emph{21st International Conference on Types for Proofs and Programs (TYPES 2015)}, LIPIcs, vol.~69, Schloss Dagstuhl, 2018, Art.~5, 34~pp.
+
+\bibitem{CornishFowler1977}
+W.~H.~Cornish and P.~R.~Fowler, \emph{Coproducts of De Morgan algebras}, J.\ Austral.\ Math.\ Soc.\ Ser.~A \textbf{24} (1977), no.~2, 209--220.
+
+\bibitem{Fan1952}
+K.~Fan, \emph{A generalization of Tucker's combinatorial lemma with topological applications}, Ann.\ of Math.\ (2) \textbf{56} (1952), no.~3, 431--437.
+
+\bibitem{Ghilardi1997}
+S.~Ghilardi, \emph{Unification through projectivity}, J.\ Symbolic Logic \textbf{62} (1997), no.~3, 816--830.
+
+\bibitem{MO490927}
+T.~Huang, \emph{When is an exponential of finite presheaves (over shape categories) finite?}, MathOverflow question~490927 (2025), \url{https://mathoverflow.net/questions/490927}.
+
+\bibitem{Johnstone2002}
+P.~T.~Johnstone, \emph{Sketches of an Elephant: A Topos Theory Compendium}, Oxford Logic Guides, vols.~43--44, Oxford University Press, Oxford, 2002.
+
+\bibitem{Kuhn1960}
+H.~W.~Kuhn, \emph{Some combinatorial lemmas in topology}, IBM J.\ Res.\ Develop.\ \textbf{4} (1960), no.~5, 518--524.
+
+\bibitem{Sattler2018}
+C.~Sattler, \emph{Idempotent completion of cubes in posets}, preprint (2018), \url{https://arxiv.org/abs/1805.04126}.
+
+\bibitem{Spitters2016}
+B.~Spitters, \emph{Cubical sets and the topological topos}, preprint (2016), \url{https://arxiv.org/abs/1610.05270}.
+
+\bibitem{Tucker1946}
+A.~W.~Tucker, \emph{Some topological properties of disk and sphere}, in \emph{Proceedings of the First Canadian Mathematical Congress} (Montreal, 1945), University of Toronto Press, Toronto, 1946, pp.~285--309.
+
+\end{thebibliography}
+
+\end{document}

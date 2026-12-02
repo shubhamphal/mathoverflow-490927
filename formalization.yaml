@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Non-Compact Exponentials of Compact De Morgan Cubical Sets (MathOverflow 490927)"
+  description: >-
+    Unconditional Lean 4 disproof of the De Morgan cubical-set conjecture of
+    MathOverflow question 490927 (April 2025), with companion AMS LaTeX paper in
+    paper/mathoverflow_490927.tex. Exhibits two finitely presentable (compact)
+    De Morgan cubical sets X and Y whose presheaf exponential ((ihom X).obj Y)
+    is not finitely presentable, and exhibits parallel morphisms in the De Morgan
+    cube category whose representable equalizer is not finitely presentable
+    (proving non-coherence of the De Morgan cubical-set presheaf topos), via a
+    self-contained combinatorial Kuhn-triangulation and Ky Fan alternating-simplex
+    parity theorem on mixed De Morgan cubes with zero topology or analysis imports.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CT", "math.LO", "math.CO"]
+  msc2020: ["18F20", "18C35", "06D30", "05E45"]
+
+sources:
+  - title: "Exponentials and Equalizers of Compact De Morgan Cubical Sets Are Not Compact: A Disproof of MathOverflow Question 490927"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_490927.tex"
+    relationship: "other"
+    note: "Original disproof of compact-exponential closure and coherence in the presheaf topos of De Morgan cubical sets via an explicit 5-element De Morgan pentagon equalizer, finite cylinder gluing, antipodal partial-sum labeling, and combinatorial Kuhn-Ky Fan parity induction (paper/mathoverflow_490927.tex, paper/mathoverflow_490927.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "When is an exponential of finite presheaves (over shape categories) finite?"
+    contributors:
+      - name: "Trebor Huang"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/490927"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/490927"
+    relationship: "background"
+    note: "MathOverflow question 490927 (April 2025) asking when exponentials of compact presheaves are compact and conjecturing an affirmative answer for De Morgan cubical sets via compactness of equalizers."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Unification and Projectivity in De Morgan and Kleene Algebras"
+    authors:
+      - "Simone Bova"
+      - "Leonardo M. Cabrer"
+    id: "https://doi.org/10.1007/s11083-013-9295-3"
+    type: "article"
+    location: "Order 31 (2014), no. 2, 159-187 (arXiv:1401.3576)"
+    relationship: "background"
+    note: "Establishes the finite Cornish-Fowler duality representation of finitely generated free De Morgan algebras (Theorem 5 and Proposition 6) and nullary equational unification in De Morgan algebras."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional disproof of compact-exponential
+    closure for finitely presentable De Morgan cubical sets (MathOverflow
+    490927) and of finite presentability of representable equalizers in the
+    De Morgan cubical-set presheaf topos (establishing non-coherence of
+    PSh(Cube_dM)), using the canonical finite Cornish-Fowler dual model of the
+    De Morgan cube category and a purely combinatorial proof of the cubical
+    Ky Fan parity obstruction.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system constructing the pentagon equalizer, finite cylinder-gluing exponential counterexample, antipodal partial-sum labeling, and combinatorial Kuhn-Ky Fan parity induction in Lean 4, with independent referee and comparator verification and companion LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 55 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 490927; formalized against 8 targeted category-theory and finite-combinatorics Mathlib imports without topology or analysis imports, sorry, decide tactic, native_decide, maxHeartbeats overrides, or custom axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the explicit exponential counterexample and combinatorial Kuhn-Ky Fan parity proof, wrote Mathoverflow490927.lean, and prepared paper/mathoverflow_490927.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 62-line Challenge.lean (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), variance and Cornish-Fowler duality fidelity audit against MathOverflow question 490927, and programmatic declaration-level alignment check against paper/mathoverflow_490927.tex."
+
+alignment:
+  namespace: "Mathoverflow490927"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_490927.tex); disproof of compact-exponential closure for De Morgan cubical sets (MathOverflow 490927)"
+      lean: "Mathoverflow490927.mathoverflow_490927"
+      module: "Mathoverflow490927"
+      status: "proved"
+      note: "Disproves that IsFinitelyPresentable X and IsFinitelyPresentable Y imply IsFinitelyPresentable ((ihom X).obj Y) in CubicalSet = (Cube^op => Type)."
+    - source: "Theorem 1.2 (paper/mathoverflow_490927.tex); non-compactness of representable equalizers and non-coherence of De Morgan cubical sets"
+      lean: "Mathoverflow490927.exists_not_isFinitelyPresentable_equalizer"
+      module: "Mathoverflow490927"
+      status: "proved"
+      note: "Exhibits parallel De Morgan cube morphisms f, g : <2> -> <2> whose representable equalizer in CubicalSet is not finitely presentable."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 490927 (asked by Trebor Huang)."
